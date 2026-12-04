@@ -1,0 +1,505 @@
+{
+  "info": {
+    "_postman_id": "33fe904d-6001-4c3c-8fbb-5e1e41f9924b",
+    "name": "Restful Booker QA",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "60121414",
+    "_collection_link": "https://go.postman.co/collection/60121414-33fe904d-6001-4c3c-8fbb-5e1e41f9924b?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "01 - Authentication",
+      "item": [
+        {
+          "name": "RB-001 - Create Token - Valid Credentials",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"authToken\", \"\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// 1. Check the HTTP status code",
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "// 2. Check the response content type",
+                  "const contentType =",
+                  "    pm.response.headers.get(\"Content-Type\") || \"\";",
+                  "",
+                  "pm.test(\"Content-Type is application/json\", function () {",
+                  "    pm.expect(contentType).to.include(\"application/json\");",
+                  "});",
+                  "",
+                  "// 3. Validate and save the token",
+                  "pm.test(\"Token is a non-empty string\", function () {",
+                  "    const data = pm.response.json();",
+                  "",
+                  "    pm.expect(data).to.have.property(\"token\");",
+                  "    pm.expect(data.token).to.be.a(\"string\");",
+                  "    pm.expect(data.token.trim()).not.to.eql(\"\");",
+                  "",
+                  "    if (",
+                  "        pm.response.code === 200 &&",
+                  "        contentType.includes(\"application/json\")",
+                  "    ) {",
+                  "        pm.collectionVariables.set(\"authToken\", data.token);",
+                  "    }",
+                  "});",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"username\": \"admin\",\r\n    \"password\": \"password123\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "RB-002 - Create Token - Invalid Credentials",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  ""
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// 1. Check the HTTP status code",
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "// 2. Check the response content type",
+                  "pm.test(\"Content-Type is application/json\", function () {",
+                  "    pm.expect(",
+                  "        pm.response.headers.get(\"Content-Type\")",
+                  "    ).to.include(\"application/json\");",
+                  "});",
+                  "",
+                  "// 3. Check the authentication failure reason",
+                  "pm.test(\"Invalid credentials are rejected\", function () {",
+                  "    const data = pm.response.json();",
+                  "",
+                  "    pm.expect(data).to.have.property(\"reason\");",
+                  "    pm.expect(data.reason).to.eql(\"Bad credentials\");",
+                  "});",
+                  "",
+                  "// 4. Check that no token is returned",
+                  "pm.test(\"Response does not contain a token\", function () {",
+                  "    const data = pm.response.json();",
+                  "",
+                  "    pm.expect(data).not.to.have.property(\"token\");",
+                  "});",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"username\": \"admin\",\r\n    \"password\": \"wrongpassword\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "02 - Booking CRUD",
+      "item": [
+        {
+          "name": "RB-003 - Get All Booking IDs",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// ER-01: Check HTTP status",
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "// ER-02: Check content type",
+                  "pm.test(\"Content-Type is application/json\", function () {",
+                  "    const contentType =",
+                  "        pm.response.headers.get(\"Content-Type\") || \"\";",
+                  "",
+                  "    pm.expect(contentType).to.include(\"application/json\");",
+                  "});",
+                  "",
+                  "// ER-03: Check response structure",
+                  "pm.test(\"Response is an array\", function () {",
+                  "    const data = pm.response.json();",
+                  "",
+                  "    pm.expect(data).to.be.an(\"array\");",
+                  "});",
+                  "",
+                  "// ER-04: Validate every booking record",
+                  "pm.test(\"Every booking has an integer ID\", function () {",
+                  "    const data = pm.response.json();",
+                  "",
+                  "    pm.expect(data).to.be.an(\"array\");",
+                  "",
+                  "    data.forEach(item => {",
+                  "        pm.expect(item).to.be.an(\"object\");",
+                  "        pm.expect(item).to.have.property(\"bookingid\");",
+                  "        pm.expect(Number.isInteger(item.bookingid))",
+                  "            .to.eql(true);",
+                  "    });",
+                  "});",
+                  "",
+                  "// ER-05: Check ID uniqueness",
+                  "pm.test(\"Booking IDs are unique\", function () {",
+                  "    const data = pm.response.json();",
+                  "",
+                  "    const ids = data.map(item => item.bookingid);",
+                  "",
+                  "    const uniqueIds = new Set(ids);",
+                  "",
+                  "    pm.expect(uniqueIds.size).to.eql(ids.length);",
+                  "});",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/booking",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "booking"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "RB-004 - Get Booking IDs - Filter by Name",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// ER-01: Check HTTP status",
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "// ER-02: Check content type",
+                  "pm.test(\"Content-Type is application/json\", function () {",
+                  "    const contentType =",
+                  "        pm.response.headers.get(\"Content-Type\") || \"\";",
+                  "",
+                  "    pm.expect(contentType).to.include(\"application/json\");",
+                  "});",
+                  "",
+                  "// ER-03: Check response structure",
+                  "pm.test(\"Response is an array\", function () {",
+                  "    const data = pm.response.json();",
+                  "",
+                  "    pm.expect(data).to.be.an(\"array\");",
+                  "});",
+                  "",
+                  "// ER-04: Validate every booking record",
+                  "pm.test(\"Every booking has an integer ID\", function () {",
+                  "    const data = pm.response.json();",
+                  "",
+                  "    pm.expect(data).to.be.an(\"array\");",
+                  "",
+                  "    data.forEach(item => {",
+                  "        pm.expect(item).to.be.an(\"object\");",
+                  "        pm.expect(item).to.have.property(\"bookingid\");",
+                  "        pm.expect(Number.isInteger(item.bookingid))",
+                  "            .to.eql(true);",
+                  "    });",
+                  "});",
+                  "",
+                  "// ER-05: Check ID uniqueness",
+                  "pm.test(\"Booking IDs are unique\", function () {",
+                  "    const data = pm.response.json();",
+                  "",
+                  "    const ids = data.map(item => item.bookingid);",
+                  "",
+                  "    const uniqueIds = new Set(ids);",
+                  "",
+                  "    pm.expect(uniqueIds.size).to.eql(ids.length);",
+                  "});",
+                  "",
+                  "// ER-06: Check empty search results",
+                  "pm.test(\"No matching bookings are returned\", function () {",
+                  "    const data = pm.response.json();",
+                  "",
+                  "    pm.expect(data).to.be.an(\"array\");",
+                  "    pm.expect(data.length).to.eql(0);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/booking?firstname=QA_NoMatch_826491",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "booking"
+              ],
+              "query": [
+                {
+                  "key": "firstname",
+                  "value": "John",
+                  "disabled": true
+                },
+                {
+                  "key": "lastname",
+                  "value": "Smith",
+                  "disabled": true
+                },
+                {
+                  "key": "firstname",
+                  "value": "QA_NoMatch_826491"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "RB-005 - Get Booking Details",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// ER-01: Check HTTP status",
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "// ER-02: Check content type",
+                  "pm.test(\"Content-Type is application/json\", function () {",
+                  "    const contentType =",
+                  "        pm.response.headers.get(\"Content-Type\") || \"\";",
+                  "",
+                  "    pm.expect(contentType).to.include(\"application/json\");",
+                  "});",
+                  "",
+                  "// ER-03: Check response structure",
+                  "pm.test(\"Response is a JSON object\", function () {",
+                  "    const data = pm.response.json();",
+                  "",
+                  "    pm.expect(data).to.be.an(\"object\");",
+                  "});",
+                  "",
+                  "// ER-04: Check required booking fields",
+                  "pm.test(\"Required booking fields exist\", function () {",
+                  "    const data = pm.response.json();",
+                  "",
+                  "    const requiredFields = [",
+                  "        \"firstname\",",
+                  "        \"lastname\",",
+                  "        \"totalprice\",",
+                  "        \"depositpaid\",",
+                  "        \"bookingdates\"",
+                  "    ];",
+                  "",
+                  "    requiredFields.forEach(field => {",
+                  "        pm.expect(data).to.have.property(field);",
+                  "    });",
+                  "});",
+                  "",
+                  "// ER-05: Check name data types",
+                  "pm.test(\"First name and last name are strings\", function () {",
+                  "    const data = pm.response.json();",
+                  "",
+                  "    pm.expect(data.firstname).to.be.a(\"string\");",
+                  "    pm.expect(data.lastname).to.be.a(\"string\");",
+                  "});",
+                  "",
+                  "// ER-06: Check price data type",
+                  "pm.test(\"Total price is a number\", function () {",
+                  "    const data = pm.response.json();",
+                  "",
+                  "    pm.expect(data.totalprice).to.be.a(\"number\");",
+                  "});",
+                  "",
+                  "// ER-07: Check deposit data type",
+                  "pm.test(\"Deposit paid is a boolean\", function () {",
+                  "    const data = pm.response.json();",
+                  "",
+                  "    pm.expect(data.depositpaid).to.be.a(\"boolean\");",
+                  "});",
+                  "",
+                  "// ER-08: Check nested booking dates",
+                  "pm.test(\"Booking dates structure is valid\", function () {",
+                  "    const data = pm.response.json();",
+                  "",
+                  "    pm.expect(data.bookingdates).to.be.an(\"object\");",
+                  "",
+                  "    pm.expect(data.bookingdates)",
+                  "        .to.have.property(\"checkin\");",
+                  "",
+                  "    pm.expect(data.bookingdates)",
+                  "        .to.have.property(\"checkout\");",
+                  "",
+                  "    pm.expect(data.bookingdates.checkin)",
+                  "        .to.be.a(\"string\");",
+                  "",
+                  "    pm.expect(data.bookingdates.checkout)",
+                  "        .to.be.a(\"string\");",
+                  "});",
+                  "",
+                  "// ER-09: Check additional needs when present",
+                  "pm.test(\"Additional needs is a string when present\", function () {",
+                  "    const data = pm.response.json();",
+                  "",
+                  "    if (Object.prototype.hasOwnProperty.call(",
+                  "        data, \"additionalneeds\"",
+                  "    )) {",
+                  "        pm.expect(data.additionalneeds).to.be.a(\"string\");",
+                  "    }",
+                  "});",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/booking/28",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "booking",
+                "28"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "03 - Negative Tests",
+      "item": []
+    },
+    {
+      "name": "04 - Health Check",
+      "item": []
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": ""
+    },
+    {
+      "key": "authToken",
+      "value": ""
+    },
+    {
+      "key": "bookingId",
+      "value": ""
+    }
+  ]
+}
