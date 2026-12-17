@@ -29,7 +29,7 @@ Both tables contain fictional test data.
 |---|---|---|---|---|
 | SQL-001 | Retrieve user ID 102 | 1 row, 4 columns | Amy, Active; 1 row, 4 columns | PASS |
 | SQL-002 | Retrieve failed orders | 3 rows, 5 columns | Orders 1002, 1005, 1009 | PASS |
-| SQL-003 | Retrieve failed or pending orders | 5 rows, 3 columns | Query executed; full result verification pending | PENDING REVIEW |
+| SQL-003 | Retrieve failed or pending orders | 5 rows, 3 columns | Returned 5 orders: 3 Failed and 2 Pending. No unrelated order statuses were returned. | PASS |
 | SQL-004 | Retrieve orders priced between 100 and 300, inclusive | 6 rows, 3 columns | 6 matching orders, including both boundary values | PASS |
 | SQL-005 | Sort orders by creation date in descending order | 10 rows, 3 columns | All 10 orders sorted from newest to oldest | PASS |
 
@@ -79,3 +79,24 @@ The price range query was validated using the following boundary values:
 - Pending full result review: 1
 
 This exercise establishes foundational SQL skills for database validation and future API and automated testing activities.
+
+## Day 44 - SQL Aggregation and Grouping
+
+### Test Execution Summary
+
+| Query ID | Expected Insight | Actual Result | Status |
+| --- | --- | --- | --- |
+| SQL-006 | Determine the total number of user records. | 5 user records were returned. | Pass |
+| SQL-007 | Determine the number of orders in each status group. | Failed: 3; Paid: 4; Pending: 2; Refunded: 1. Total: 10 orders. | Pass |
+| SQL-008 | Identify email addresses appearing more than once. | No duplicate email addresses were found in the original dataset. A controlled test successfully detected an email appearing twice. | Pass |
+| SQL-009 | Determine the number of orders associated with each user ID. | User 101: 3; User 102: 2; User 103: 1; User 104: 2; User 105: 2. Total: 10 orders. | Pass |
+| SQL-010 | Identify user IDs with more than two orders based on a simulated threshold. | User 101 was returned with 3 orders. | Pass |
+
+### QA Notes
+
+- A successful SQL execution does not guarantee that the query matches the business requirements.
+- GROUP BY defines how records are grouped.
+- COUNT(*) counts records within each group.
+- HAVING filters aggregated groups.
+- Duplicate detection was verified using controlled test data without modifying the original users table.
+- An unusually high order count does not automatically indicate a defect or fraudulent activity.

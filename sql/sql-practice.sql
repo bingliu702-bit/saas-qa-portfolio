@@ -65,3 +65,33 @@ WHERE price BETWEEN 100 AND 300;
 SELECT order_id, status, created_at
 FROM orders
 ORDER BY created_at DESC;
+
+-- ========================================
+-- Day 44: SQL Aggregation and Grouping
+-- ========================================
+
+-- SQL-006: Count total users
+SELECT COUNT(*) AS total_users
+FROM users;
+
+-- SQL-007: Count orders by status
+SELECT status, COUNT(*) AS order_count
+FROM orders
+GROUP BY status;
+
+-- SQL-008: Find duplicate email addresses
+SELECT email, COUNT(*) AS duplicate_count
+FROM users
+GROUP BY email
+HAVING COUNT(*) > 1;
+
+-- SQL-009: Count orders per user
+SELECT user_id, COUNT(*) AS order_count
+FROM orders
+GROUP BY user_id;
+
+-- SQL-010: Identify users with unusually high order counts
+SELECT user_id, COUNT(*) AS order_count
+FROM orders
+GROUP BY user_id
+HAVING COUNT(*) > 2;
