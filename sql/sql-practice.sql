@@ -95,3 +95,172 @@ SELECT user_id, COUNT(*) AS order_count
 FROM orders
 GROUP BY user_id
 HAVING COUNT(*) > 2;
+
+-- ==================================================
+-- Day 45: JOIN, NULL and Data Integrity Testing
+-- ==================================================
+
+-- SQL-011: Verify user and order relationships
+
+SELECT
+    orders.order_id,
+    users.user_id,
+    users.username,
+    orders.price,
+    orders.status
+FROM users
+INNER JOIN orders
+ON users.user_id = orders.user_id
+ORDER BY orders.order_id ASC;
+
+
+-- SQL-012: Identify users without orders
+
+SELECT
+    users.user_id,
+    users.username
+FROM users
+LEFT JOIN orders
+ON users.user_id = orders.user_id
+WHERE orders.order_id IS NULL;
+
+
+-- SQL-012: Controlled test data validation
+-- Expected: user 106
+
+SELECT
+    test_users.user_id,
+    test_users.username
+FROM (
+    SELECT user_id, username
+    FROM users
+
+    UNION ALL
+
+    SELECT 106, 'Test_No_Order'
+) AS test_users
+LEFT JOIN orders
+ON test_users.user_id = orders.user_id
+WHERE orders.order_id IS NULL;
+
+
+-- Role test data setup
+-- Create and populate this table only once per database.
+
+CREATE TABLE roles (
+    role_id INTEGER PRIMARY KEY,
+    role_name TEXT NOT NULL
+);
+
+INSERT INTO roles (role_id, role_name)
+VALUES
+    (1, 'Admin'),
+    (2, 'Customer'),
+    (3, 'Support');
+
+
+-- SQL-013: Detect users without valid roles
+-- Simulated role assignments.
+-- Expected: users 104 and 105.
+
+SELECT
+    test_users.user_id,
+    test_users.username,
+    test_users.role_id
+FROM (
+    SELECT
+        user_id,
+        username,
+        CASE
+            WHEN user_id = 101 THEN 1
+            WHEN user_id = 102 THEN 2
+            WHEN user_id = 103 THEN 2
+            WHEN user_id = 104 THEN NULL
+            WHEN user_id = 105 THEN 999
+            ELSE NULL
+        END AS role_id
+    FROM users
+) AS test_users
+LEFT JOIN roles
+ON test_users.role_id = roles.role_id
+WHERE roles.role_id IS NULL;
+
+
+-- SQL-014: Detect orphan orders
+
+SELECT
+    orders.order_id,
+    orders.user_id,
+    orders.status
+FROM orders
+LEFT JOIN users
+ON orders.user_id = users.user_id
+WHERE users.user_id IS NULL;
+
+
+-- SQL-014: Controlled test data validation
+-- Expected: order 1011
+
+SELECT
+    test_orders.order_id,
+    test_orders.user_id,
+    test_orders.status
+FROM (
+    SELECT order_id, user_id, status
+    FROM orders
+
+    UNION ALL
+
+    SELECT 1011, 999, 'Paid'
+) AS test_orders
+LEFT JOIN users
+ON test_orders.user_id = users.user_id
+WHERE users.user_id IS NULL;
+
+
+-- SQL-015: Detect missing required fields
+
+SELECT
+    user_id,
+    username,
+    email
+FROM users
+WHERE username IS NULL
+   OR TRIM(username) = ''
+   OR email IS NULL
+   OR TRIM(email) = '';
+
+
+-- SQL-015: Controlled test data validation
+-- Expected: users 106, 107, 108 and 109
+
+SELECT
+    test_users.user_id,
+    test_users.username,
+    test_users.email
+FROM (
+    SELECT user_id, username, email
+    FROM users
+
+    UNION ALL
+
+    SELECT 106, 'Test_Null', NULL
+
+    UNION ALL
+
+    SELECT 107, 'Test_Empty', ''
+
+    UNION ALL
+
+    SELECT 108, 'Test_Space', '   '
+
+    UNION ALL
+
+    SELECT 109, '', 'test109@example.com'
+) AS test_users
+WHERE test_users.username IS NULL
+   OR TRIM(test_users.username) = ''
+   OR test_users.email IS NULL
+   OR TRIM(test_users.email) = '';
+
+-- End of Day 45

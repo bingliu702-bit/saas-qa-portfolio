@@ -100,3 +100,62 @@ This exercise establishes foundational SQL skills for database validation and fu
 - HAVING filters aggregated groups.
 - Duplicate detection was verified using controlled test data without modifying the original users table.
 - An unusually high order count does not automatically indicate a defect or fraudulent activity.
+
+## Day 45 - JOIN, NULL and Data Integrity Testing
+
+### Objectives
+
+- Practice INNER JOIN and LEFT JOIN.
+- Validate relationships between database tables.
+- Detect missing and invalid relationships.
+- Identify orphan records.
+- Distinguish NULL from empty strings.
+- Validate SQL queries using controlled test data.
+
+### SQL Test Scenarios
+
+| ID | Test Scenario | SQL Technique |
+|---|---|---|
+| SQL-011 | Verify user and order relationships | INNER JOIN |
+| SQL-012 | Identify users without orders | LEFT JOIN, IS NULL |
+| SQL-013 | Detect users without valid roles | LEFT JOIN, CASE WHEN, IS NULL |
+| SQL-014 | Identify orphan orders | LEFT JOIN, IS NULL |
+| SQL-015 | Detect missing required fields | IS NULL, TRIM, OR |
+
+### Execution Results
+
+| ID | Baseline Result | Controlled Test Result |
+|---|---|---|
+| SQL-011 | 10 rows returned | Not applicable |
+| SQL-012 | 0 records detected | User 106 detected |
+| SQL-013 | Not applicable | Users 104 and 105 detected |
+| SQL-014 | 0 records detected | Order 1011 detected |
+| SQL-015 | 0 records detected | Users 106-109 detected |
+
+### Testing Approach
+
+Controlled test data was generated using derived tables,
+UNION ALL, and CASE WHEN.
+
+The original users and orders data was preserved.
+
+The roles table was created for role relationship testing.
+
+### Database Relationship Diagram
+
+See [Database Relationship Diagram](database-relationship.md).
+
+### Findings and Limitations
+
+- NULL and empty strings require different detection conditions.
+- Incorrect JOIN conditions may produce misleading results.
+- A successful SQL execution does not guarantee correct
+  business data.
+- Role assignments were simulated rather than physically
+  stored in the users table.
+- Database write constraints and actual access control
+  behavior were not tested.
+- The amount for order 1002 in SQL-011 was not reconfirmed
+  in the execution record.
+- A full rerun of all 15 historical SQL queries has not
+  yet been verified.
