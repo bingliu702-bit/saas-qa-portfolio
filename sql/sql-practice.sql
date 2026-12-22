@@ -264,3 +264,140 @@ WHERE test_users.username IS NULL
    OR TRIM(test_users.email) = '';
 
 -- End of Day 45
+
+-- ========================================
+-- Day 46: Cross-layer Data Validation
+-- Environment: SQLite / Boot.dev
+-- ========================================
+
+
+-- SQL-016: Verify user information
+-- Expected: 1 row, 4 columns
+-- Actual: 1 row, 4 columns
+-- Result: PASS
+
+SELECT username, user_id, email, status
+FROM users
+WHERE user_id = 102;
+
+
+-- SQL-017: Verify order information
+-- Expected: 1 row, 4 columns
+-- Actual: 1 row, 4 columns
+-- Order ID: 1002
+-- User ID: 102
+-- Price: 250
+-- Status: Failed
+-- Result: PASS
+
+SELECT order_id, user_id, price, status
+FROM orders
+WHERE order_id = 1002;
+
+
+-- SQL-018: Verify simulated user role mapping
+-- Expected: 1 row, 4 columns
+-- Actual: 1 row, 4 columns
+-- Expected role: Customer
+-- Result: PASS
+-- Note: Role assignment is simulated.
+
+SELECT
+    u.user_id,
+    u.username,
+    u.role_id,
+    r.role_name
+FROM (
+    SELECT
+        user_id,
+        username,
+        CASE
+            WHEN user_id = 102 THEN 2
+            ELSE NULL
+        END AS role_id
+    FROM users
+) AS u
+LEFT JOIN roles AS r
+ON u.role_id = r.role_id
+WHERE u.user_id = 102;
+
+
+-- SQL-019: Detect duplicate email values
+-- Expected: 0 rows, 2 columns
+-- Actual: 0 rows, 2 columns
+-- Result: PASS
+
+SELECT
+    email,
+    COUNT(*) AS duplicate_count
+FROM users
+GROUP BY email
+HAVING COUNT(*) > 1;
+
+
+-- SQL-019: Controlled abnormal data validation
+-- Expected duplicate: amy@example.com
+-- Expected count: 2
+-- Actual count: 2
+-- Result: PASS
+
+SELECT
+    email,
+    COUNT(*) AS duplicate_count
+FROM (
+    SELECT email
+    FROM users
+
+    UNION ALL
+
+    SELECT email
+    FROM users
+    WHERE user_id = 102
+) AS simulated_users
+GROUP BY email
+HAVING COUNT(*) > 1;
+
+
+-- SQL-020: Detect missing expected orders
+-- Expected: 0 rows, 2 columns
+-- Actual: 0 rows, 2 columns
+-- Result: PASS
+
+SELECT
+    e.order_id AS expected_order_id,
+    o.order_id AS actual_order_id
+FROM (
+    SELECT 1001 AS order_id
+    UNION ALL
+    SELECT 1002
+) AS e
+LEFT JOIN orders AS o
+ON e.order_id = o.order_id
+WHERE o.order_id IS NULL;
+
+
+-- SQL-020: Controlled missing record validation
+-- Expected: 1 missing record
+-- Actual: Order 1011, NULL
+-- Result: PASS
+
+SELECT
+    e.order_id AS expected_order_id,
+    o.order_id AS actual_order_id
+FROM (
+    SELECT 1001 AS order_id
+    UNION ALL
+    SELECT 1002
+    UNION ALL
+    SELECT 1011
+) AS e
+LEFT JOIN orders AS o
+ON e.order_id = o.order_id
+WHERE o.order_id IS NULL;
+
+
+-- Day 46 Summary:
+-- Completed SQL-016 through SQL-020.
+-- UI and API responses were simulated.
+-- Original database records were not modified.
+-- Final sample rerun validation is pending.
